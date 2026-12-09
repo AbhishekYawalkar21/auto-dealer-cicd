@@ -10,7 +10,7 @@ def test_root_endpoint():
     with TestClient(app) as client:
         res = client.get("/")
         assert res.status_code == 200
-        assert "version" in res.json()
+        assert "Auto Dealer Vehicle Service Tracker" in res.text
 
 
 def test_health_endpoint():

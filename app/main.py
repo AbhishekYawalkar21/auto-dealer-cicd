@@ -1,4 +1,5 @@
 import os
+from fastapi.responses import HTMLResponse
 from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -32,9 +33,62 @@ class BookingResponse(BookingCreate):
     model_config = ConfigDict(from_attributes=True)
 
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def root():
-    return {"service": "Auto Dealer Vehicle Service Tracker", "version": APP_VERSION}
+    return f"""
+    <!doctype html>
+    <html>
+    <head>
+      <title>Auto Dealer Service Tracker</title>
+      <style>
+        body {{ font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #1f2937; }}
+        form {{ display: grid; gap: 10px; background: #f8fafc; padding: 16px; border-radius: 8px; border: 1px solid #cbd5e1; }}
+        input, button {{ padding: 10px; font-size: 14px; border-radius: 6px; border: 1px solid #cbd5e1; }}
+        button {{ background: #1d4ed8; color: white; border: none; cursor: pointer; font-weight: 600; }}
+        table {{ width: 100%; border-collapse: collapse; margin-top: 20px; }}
+        th, td {{ border-bottom: 1px solid #e2e8f0; padding: 10px; text-align: left; }}
+      </style>
+    </head>
+    <body>
+      <h2>Auto Dealer Vehicle Service Tracker <small>(v{APP_VERSION})</small></h2>
+      <form id="bookingForm">
+        <input id="reg" placeholder="Vehicle Reg (e.g. KA01AB1234)" required />
+        <input id="owner" placeholder="Owner Name" required />
+        <input id="type" placeholder="Service Type (e.g. Brake Inspection)" required />
+        <button type="submit">Book Service</button>
+      </form>
+      <h3>Service History</h3>
+      <table>
+        <thead><tr><th>ID</th><th>Vehicle</th><th>Owner</th><th>Service</th><th>Status</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <script>
+        async function loadBookings() {{
+          const res = await fetch('/bookings');
+          const data = await res.json();
+          document.getElementById('rows').innerHTML = data.map(b =>
+            `<tr><td>${{b.id}}</td><td>${{b.vehicle_reg}}</td><td>${{b.owner_name}}</td><td>${{b.service_type}}</td><td>${{b.status}}</td></tr>`
+          ).join('');
+        }}
+        document.getElementById('bookingForm').onsubmit = async (e) => {{
+          e.preventDefault();
+          await fetch('/bookings', {{
+            method: 'POST',
+            headers: {{'Content-Type': 'application/json'}},
+            body: JSON.stringify({{
+              vehicle_reg: document.getElementById('reg').value,
+              owner_name: document.getElementById('owner').value,
+              service_type: document.getElementById('type').value
+            }})
+          }});
+          e.target.reset();
+          loadBookings();
+        }};
+        loadBookings();
+      </script>
+    </body>
+    </html>
+    """
 
 
 @app.get("/health")
