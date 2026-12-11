@@ -124,7 +124,7 @@ docker compose down -v
 ### 2. Run Linting and Unit Tests Locally
 ```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1        # macOS/Linux: source .venv/bin/activate
+.venv\Scripts\Activate.ps1      # macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 ruff check app tests
 pytest -v
