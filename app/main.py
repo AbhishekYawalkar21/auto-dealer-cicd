@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import Base, engine, get_db
 from app.models import ServiceBooking
 
-APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
+APP_VERSION = os.getenv("APP_VERSION", "1.1.0")
 
 
 @asynccontextmanager
