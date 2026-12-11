@@ -8,7 +8,7 @@ Previously, developers deployed updates by manually copying files onto a live se
 
 ## Architecture
 
-![Auto Dealer CI/CD & AWS Cloud Deployment Architecture](docs/architecture.png)
+![Auto Dealer CI/CD & AWS Cloud Deployment Architecture](docs/Architecture.png)
 
 * **Source & CI/CD:** GitHub Actions (`.github/workflows/ci.yml` and `.github/workflows/cd.yml`) + GitHub Container Registry (`ghcr.io`).
 * **Networking:** Custom AWS VPC (`10.0.0.0/16`) spanning two Availability Zones in **Asia Pacific (Sydney, `ap-southeast-2`)**, with strictly scoped public subnets for the Application Load Balancer and ECS Fargate tasks, and isolated private subnets for Amazon RDS PostgreSQL (zero public IP, no NAT Gateway needed).
@@ -235,7 +235,7 @@ Estimated 24/7 production operating cost (730 hours/month) versus actual project
 ## Documentation & Operations
 
 * **Operational Runbook:** [`docs/runbook.md`](docs/runbook.md) — Standard release workflow, rollback commands, Terraform disaster recovery, and CloudWatch incident response.
-* **Architecture Diagram:** [`docs/architecture.png`](docs/architecture.png)
+* **Architecture Diagram:** [`docs/architecture.png`](docs/Architecture.png)
 * **Verification Screenshots:** [`docs/screenshots/`](docs/screenshots/) — GitHub Actions CI/CD runs, Trivy security scan output, ECS Circuit Breaker rollback proof, CloudWatch dashboard, and CloudWatch alarms.
 
 ---
