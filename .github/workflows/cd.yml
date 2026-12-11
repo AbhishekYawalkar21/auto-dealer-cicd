@@ -1,0 +1,91 @@
+name: CD - Deploy Staging to Production
+
+on:
+  workflow_run:
+    workflows: ["CI - Lint, Test, Scan & Build"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy-staging:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Resolve exact lowercase GHCR image URI
+        id: img
+        run: |
+          REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          TAG="${{ github.event.workflow_run.head_sha || github.sha }}"
+          echo "uri=ghcr.io/${REPO}:${TAG}" >> $GITHUB_OUTPUT
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Fetch current ECS task definition
+        run: |
+          aws ecs describe-task-definition --task-definition autodealer-task \
+            --query taskDefinition > task-def.json
+
+      - name: Render new task definition
+        id: task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-def.json
+          container-name: autodealer-web
+          image: ${{ steps.img.outputs.uri }}
+
+      - name: Deploy to Staging (Zero-Downtime Rolling + Auto-Rollback)
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task-def.outputs.task-definition }}
+          service: autodealer-staging-svc
+          cluster: autodealer-cluster
+          wait-for-service-stability: true
+          wait-max-delay-seconds: 15
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Resolve exact lowercase GHCR image URI
+        id: img
+        run: |
+          REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          TAG="${{ github.event.workflow_run.head_sha || github.sha }}"
+          echo "uri=ghcr.io/${REPO}:${TAG}" >> $GITHUB_OUTPUT
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Fetch current ECS task definition
+        run: |
+          aws ecs describe-task-definition --task-definition autodealer-task \
+            --query taskDefinition > task-def.json
+
+      - name: Render new task definition
+        id: task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-def.json
+          container-name: autodealer-web
+          image: ${{ steps.img.outputs.uri }}
+
+      - name: Deploy to Production (Zero-Downtime Rolling + Auto-Rollback)
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task-def.outputs.task-definition }}
+          service: autodealer-prod-svc
+          cluster: autodealer-cluster
+          wait-for-service-stability: true
+          wait-max-delay-seconds: 15
